@@ -14,9 +14,6 @@ const incidenciasRoutes = require('./routes/incidencias.routes');
 const app = express();
 
 app.set('trust proxy', 1);
-app.use('/api/auth/login', limiteLogin);
-app.use('/api/auth/register', limiteLogin);
-app.use('/api/auth', authRoutes);
 
 app.use(helmet());
 app.use(express.json());
