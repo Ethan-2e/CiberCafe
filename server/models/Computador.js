@@ -1,10 +1,19 @@
 const mongoose = require('mongoose');
 
+const TIPOS_NOTA = ['general', 'incidencia', 'reserva'];
+const notaSchema = new mongoose.Schema({
+  texto: { type: String, required: true, trim: true, maxlength: 200 },
+  tipo:  { type: String, enum: TIPOS_NOTA, default: 'general' },
+  autor: { type: Sting, required: true, trim: true },
+  fecha: { type: Date, default: Date.now }
+});
+
 const computadorSchema = new mongoose.Schema({
   codigo: { type: String, required: true, unique: true, trim: true, uppercase: true },
-  sala: { type: String, required: true, trim: true },
+  sala:   { type: String, required: true, trim: true },
   estado: { type: String, enum: ['disponible', 'en_uso', 'falla'], default: 'disponible' },
-  motivo: { type: String, default: '', trim: true }
+  motivo: { type: String, default: '', trim: true },
+  notas: { type: [notaSchema], default: [] }
 }, { timestamps: true, collection: 'computadores' });
 
 computadorSchema.set('toJSON', {
@@ -17,3 +26,4 @@ computadorSchema.set('toJSON', {
 });
 
 module.exports = mongoose.model('Computador', computadorSchema);
+module.exports.TIPOS_NOTA = TIPOS_NOTA;
