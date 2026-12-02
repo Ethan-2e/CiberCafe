@@ -1,7 +1,5 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
-const fs = require('fs');
-const path = require('path');
 const connectDB = require('../config/db');
 const { hashPassword } = require('../utils/password');
 const Sala = require('../models/Sala');
@@ -10,28 +8,63 @@ const Sesion = require('../models/Sesion');
 const Incidencia = require('../models/Incidencia');
 const Usuario = require('../models/Usuario');
 
+const salas = [
+  { nombre: 'General', prefijo: 'G' },
+  { nombre: 'Gamer', prefijo: 'P' },
+  { nombre: 'Grupal', prefijo: 'E' }
+];
+
+const sesionesDemo = [
+  { puesto: 'G03', cliente: 'Sofía M.', inicio: '14:30' },
+  { puesto: 'P01', cliente: 'Matías R.', inicio: '14:10' }
+];
+
+const incidenciasDemo = [
+  { puesto: 'G09', descripcion: 'No enciende', fecha: '21/10/2026, 10:00:00' },
+  { puesto: 'P08', descripcion: 'Teclado dañado', fecha: '21/10/2026, 11:30:00' }
+];
+
 async function seed() {
   await connectDB();
 
-  const rutaDb = path.join(__dirname, '..', '..', 'db.json');
-  const datos = JSON.parse(fs.readFileSync(rutaDb, 'utf8'));
-
-  const salas = ['General', 'Gamer', 'Grupal'];
-  for (const nombre of salas) {
-    await Sala.updateOne({ nombre }, { $set: { nombre } }, { upsert: true });
-  }
-  console.log(`Salas listas: ${salas.join(', ')}`);
-
-  if (Array.isArray(datos.computadores)) {
-    for (const c of datos.computadores) {
+  for (const sala of salas) {
+    await Sala.updateOne({ nombre: sala.nombre }, { $set: { nombre: sala.nombre } }, { upsert: true });
+    for (let i = 1; i <= 10; i++) {
+      const codigo = sala.prefijo + String(i).padStart(2, '0');
       await Computador.updateOne(
-        { codigo: c.id },
-        { $set: { codigo: c.id, sala: c.sala, estado: c.estado, motivo: c.motivo || '' } },
+        { codigo },
+        { $set: { codigo, sala: sala.nombre, estado: 'disponible', motivo: '' } },
         { upsert: true }
       );
     }
-    console.log(`Computadores migrados: ${datos.computadores.length}`);
   }
+  console.log('Salas y computadores listos');
+
+  for (const sesion of sesionesDemo) {
+    await Sesion.updateOne(
+      { puesto: sesion.puesto, cliente: sesion.cliente, inicio: sesion.inicio },
+      { $set: sesion },
+      { upsert: true }
+    );
+    await Computador.updateOne(
+      { codigo: sesion.puesto },
+      { $set: { estado: 'en_uso', motivo: 'Inicio de sesión' } }
+    );
+  }
+  console.log(`Sesiones demo listas: ${sesionesDemo.length}`);
+
+  for (const incidencia of incidenciasDemo) {
+    await Incidencia.updateOne(
+      { puesto: incidencia.puesto, descripcion: incidencia.descripcion },
+      { $set: incidencia },
+      { upsert: true }
+    );
+    await Computador.updateOne(
+      { codigo: incidencia.puesto },
+      { $set: { estado: 'falla', motivo: incidencia.descripcion } }
+    );
+  }
+  console.log(`Incidencias demo listas: ${incidenciasDemo.length}`);
 
   const usuariosDemo = [
     { nombre: 'Administrador', email: 'admin@cibercafe.cl', password: 'Admin1234', rol: 'administrador' },
@@ -39,37 +72,15 @@ async function seed() {
     { nombre: 'Cliente Demo', email: 'cliente@cibercafe.cl', password: 'Cliente1234', rol: 'cliente' }
   ];
 
-  for (const u of usuariosDemo) {
-    const passwordHash = await hashPassword(u.password);
+  for (const usuario of usuariosDemo) {
+    const passwordHash = await hashPassword(usuario.password);
     await Usuario.updateOne(
-      { email: u.email },
-      { $set: { nombre: u.nombre, email: u.email, passwordHash, rol: u.rol, activo: true } },
+      { email: usuario.email },
+      { $set: { nombre: usuario.nombre, email: usuario.email, passwordHash, rol: usuario.rol, activo: true } },
       { upsert: true }
     );
   }
   console.log(`Usuarios demo listos: ${usuariosDemo.map((u) => u.email).join(', ')}`);
-
-  if (Array.isArray(datos.sesiones)) {
-    for (const s of datos.sesiones) {
-      await Sesion.updateOne(
-        { puesto: s.puesto, cliente: s.cliente, inicio: s.inicio },
-        { $set: { puesto: s.puesto, cliente: s.cliente, inicio: s.inicio } },
-        { upsert: true }
-      );
-    }
-    console.log(`Sesiones migradas: ${datos.sesiones.length}`);
-  }
-
-  if (Array.isArray(datos.incidencias)) {
-    for (const i of datos.incidencias) {
-      await Incidencia.updateOne(
-        { puesto: i.puesto, descripcion: i.descripcion, fecha: i.fecha },
-        { $set: { puesto: i.puesto, descripcion: i.descripcion, fecha: i.fecha } },
-        { upsert: true }
-      );
-    }
-    console.log(`Incidencias migradas: ${datos.incidencias.length}`);
-  }
 
   console.log('Seed completado.');
   await mongoose.disconnect();

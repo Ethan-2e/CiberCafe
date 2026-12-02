@@ -8,8 +8,7 @@
     "server": "node server/index.js",
     "dev": "nodemon server/index.js",
     "start": "node server/index.js",
-    "seed": "node server/seed/seed.js",
-    "api": "json-server --watch db.json --port 3001"
+    "seed": "node server/seed/seed.js"
   },
   "repository": {
     "type": "git",
@@ -35,7 +34,6 @@
     "mongoose": "^8.9.5"
   },
   "devDependencies": {
-    "json-server": "0.17.4",
     "nodemon": "^3.1.9"
   }
 }
