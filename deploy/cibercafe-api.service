@@ -1,0 +1,16 @@
+[Unit]
+Description=CiberCafe API
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/var/www/html/project
+EnvironmentFile=/var/www/html/project/.env
+ExecStart=/usr/bin/node server/index.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
