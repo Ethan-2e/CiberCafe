@@ -19,19 +19,20 @@
                 <h3 style="margin-top: 0;">Reportar nueva falla</h3>
                 <form id="form-incidencia">
                     <div class="form-group">
-                        <label class="form-label">Computador afectado</label>
+                        <label class="form-label" for="select-puesto">Computador afectado</label>
                         <select id="select-puesto" class="form-control" required>
                             <option value="">Cargando equipos...</option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Descripción del problema</label>
+                        <label class="form-label" for="input-descripcion">Descripción del problema</label>
                         <input type="text" id="input-descripcion" class="form-control" placeholder="Ej: Teclado no funciona" required>
                     </div>
                     <button type="submit" class="btn btn-primary">Registrar e inhabilitar equipo</button>
                 </form>
             </div>
 
+            <p id="estado-incidencias" class="estado-msg" role="status" aria-live="polite"></p>
             <div class="panel" id="lista-incidencias">
                 <h2>Cargando incidencias...</h2>
             </div>

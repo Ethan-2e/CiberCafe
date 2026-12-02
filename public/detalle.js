@@ -3,9 +3,25 @@ import { apiFetch } from './api-client.js';
 const params = new URLSearchParams(window.location.search);
 const equipoId = params.get('id');
 
+function mostrarMensaje(texto, tipo) {
+  const ok = document.getElementById('mensaje');
+  const error = document.getElementById('mensaje-error');
+  if (!ok || !error) return;
+  ok.hidden = true;
+  error.hidden = true;
+  if (tipo === 'error') {
+    error.textContent = texto;
+    error.hidden = false;
+  } else {
+    ok.textContent = texto;
+    ok.hidden = false;
+  }
+}
+
 async function cargarDetalle() {
   if (!equipoId) {
-    document.getElementById('titulo-equipo').innerText = 'Equipo no encontrado';
+    document.getElementById('titulo-equipo').textContent = 'Equipo no encontrado';
+    mostrarMensaje('Falta el código del equipo en la URL.', 'error');
     return;
   }
 
@@ -13,15 +29,13 @@ async function cargarDetalle() {
     const equipo = await apiFetch(`/computadores/${encodeURIComponent(equipoId)}`);
     if (!equipo) return;
 
-    document.getElementById('titulo-equipo').innerText = `Puesto ${equipo.id} - Sala ${equipo.sala}`;
-    document.getElementById('estado-actual').innerText = equipo.estado.replace('_', ' ').toUpperCase();
+    document.getElementById('titulo-equipo').textContent = `Puesto ${equipo.id} - Sala ${equipo.sala}`;
+    document.getElementById('estado-actual').textContent = equipo.estado.replace('_', ' ').toUpperCase();
     document.getElementById('select-estado').value = equipo.estado;
-
-    if (equipo.motivo) {
-      document.getElementById('motivo-actual').innerText = equipo.motivo;
-    }
+    document.getElementById('motivo-actual').textContent = equipo.motivo || 'Ninguno';
   } catch (error) {
-    console.error('Error al cargar el detalle:', error);
+    document.getElementById('titulo-equipo').textContent = 'Equipo no encontrado';
+    mostrarMensaje('No se pudo cargar el equipo.', 'error');
   }
 }
 
@@ -30,35 +44,33 @@ document.getElementById('form-detalle').addEventListener('submit', async (e) => 
 
   const nuevoEstado = document.getElementById('select-estado').value;
   const inputMotivo = document.getElementById('input-motivo');
-  const mensajeError = document.getElementById('error-motivo');
-  const mensajeExito = document.getElementById('mensaje-exito');
+  const errorMotivo = document.getElementById('error-motivo');
+  const motivo = inputMotivo.value.trim();
 
   inputMotivo.classList.remove('input-error');
-  mensajeError.style.display = 'none';
-  mensajeExito.style.display = 'none';
+  errorMotivo.style.display = 'none';
+  document.getElementById('mensaje').hidden = true;
+  document.getElementById('mensaje-error').hidden = true;
 
-  if (inputMotivo.value.trim() === '') {
+  if (motivo === '') {
     inputMotivo.classList.add('input-error');
-    mensajeError.style.display = 'block';
+    errorMotivo.style.display = 'block';
+    inputMotivo.focus();
     return;
   }
 
   try {
     await apiFetch(`/computadores/${encodeURIComponent(equipoId)}`, {
       method: 'PATCH',
-      body: JSON.stringify({
-        estado: nuevoEstado,
-        motivo: inputMotivo.value.trim()
-      })
+      body: JSON.stringify({ estado: nuevoEstado, motivo })
     });
 
-    mensajeExito.style.display = 'block';
-    document.getElementById('estado-actual').innerText = nuevoEstado.replace('_', ' ').toUpperCase();
-    document.getElementById('motivo-actual').innerText = inputMotivo.value.trim();
+    document.getElementById('estado-actual').textContent = nuevoEstado.replace('_', ' ').toUpperCase();
+    document.getElementById('motivo-actual').textContent = motivo;
     inputMotivo.value = '';
+    mostrarMensaje('El estado se actualizó correctamente.', 'ok');
   } catch (error) {
-    console.error(error);
-    alert(error.message || 'Ocurrió un error al conectar con el servidor.');
+    mostrarMensaje(error.message || 'No se pudo actualizar el estado.', 'error');
   }
 });
 

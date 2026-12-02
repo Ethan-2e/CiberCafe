@@ -23,7 +23,7 @@ async function iniciarLayout() {
 
   const item = (href, texto, activo) =>
     permitidos.includes(href)
-      ? `<a href="${href}" class="nav-item ${activo ? 'active' : ''}">${texto}</a>`
+      ? `<a href="${href}" class="nav-item ${activo ? 'active' : ''}" ${activo ? 'aria-current="page"' : ''}>${texto}</a>`
       : '';
 
   const sidebarHTML = `

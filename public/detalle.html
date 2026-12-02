@@ -23,11 +23,12 @@
                 <hr style="border: 0; border-top: 1px solid #ddd; margin: 20px 0;">
                 
                 <h3>Cambiar estado</h3>
-                <div id="mensaje-exito" class="success-msg">El estado se actualizó correctamente.</div>
+                <p id="mensaje" class="estado-msg ok" role="status" aria-live="polite" hidden></p>
+                <p id="mensaje-error" class="estado-msg error" role="alert" hidden></p>
                 
                 <form id="form-detalle" novalidate>
                     <div class="form-group">
-                        <label class="form-label">Nuevo estado</label>
+                        <label class="form-label" for="select-estado">Nuevo estado</label>
                         <select id="select-estado" class="form-control">
                             <option value="disponible">Disponible</option>
                             <option value="en_uso">En Uso</option>
@@ -35,12 +36,12 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Motivo (Obligatorio)</label>
-                        <input type="text" id="input-motivo" class="form-control" placeholder="Ej: Mantenimiento, Inicio de sesión, etc.">
+                        <label class="form-label" for="input-motivo">Motivo (Obligatorio)</label>
+                        <input type="text" id="input-motivo" class="form-control" placeholder="Ej: Mantenimiento, Inicio de sesión, etc." aria-describedby="error-motivo">
                         <div id="error-motivo" class="error-text">Debes ingresar un motivo para justificar el cambio de estado.</div>
                     </div>
                     <button type="submit" class="btn btn-primary">Confirmar cambio</button>
-                    <button type="button" class="btn" onclick="window.location.href='index.html'" style="background-color:#6c757d; color:white; margin-left:10px;">Volver</button>
+                    <a class="btn btn-secondary" href="index.html" style="margin-left:10px;">Volver</a>
                 </form>
             </div>
 

@@ -302,3 +302,63 @@ th {
     text-align: center;
     color: #333333;
 }
+
+a.puesto {
+    text-decoration: none;
+}
+
+.btn {
+    display: inline-block;
+    text-decoration: none;
+}
+
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+.nav-item:focus-visible {
+    outline: 3px solid #0056b3;
+    outline-offset: 2px;
+}
+
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.estado-msg {
+    min-height: 18px;
+    margin: 0 0 15px 0;
+    font-size: 14px;
+    color: #555555;
+}
+
+.estado-msg.ok {
+    color: #28a745;
+    font-weight: bold;
+}
+
+.estado-msg.error {
+    color: #dc3545;
+    font-weight: bold;
+}
+
+.btn-secondary {
+    background-color: #6c757d;
+    color: #ffffff;
+}
+
+.btn-secondary:hover {
+    background-color: #5a6268;
+}
+
+@media (max-width: 768px) {
+    .content {
+        padding: 12px;
+    }
+    .puesto {
+        width: 44px;
+        height: 44px;
+    }
+}

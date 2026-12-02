@@ -4,6 +4,10 @@ const ID_RE = /^[GPE]\d{2,}$/;
 const PREFIJOS = { General: 'G', Gamer: 'P', Grupal: 'E' };
 let computadoresActuales = [];
 
+function esc(valor) {
+  return String(valor ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 function puedeGestionar(usuario) {
   return usuario && (usuario.rol === 'operador' || usuario.rol === 'administrador');
 }
@@ -18,6 +22,12 @@ async function cargarPanel() {
     const lista = await apiFetch('/computadores');
     if (!lista) return;
     computadoresActuales = lista;
+
+    if (computadoresActuales.length === 0) {
+      document.getElementById('dashboard-stats').innerHTML = '';
+      document.getElementById('salas-content').innerHTML = '<div class="panel"><p>No hay equipos registrados.</p></div>';
+      return;
+    }
 
     const disponibles = computadoresActuales.filter(c => c.estado === 'disponible').length;
     const enUso = computadoresActuales.filter(c => c.estado === 'en_uso').length;
@@ -55,7 +65,7 @@ async function cargarPanel() {
       `;
       puestos.sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
       puestos.forEach(p => {
-        htmlSalas += `<div class="puesto puesto-${p.estado}" title="Estado: ${p.estado}" onclick="window.location.href='detalle.html?id=${p.id}'">${p.id}</div>`;
+        htmlSalas += `<a class="puesto puesto-${esc(p.estado)}" href="detalle.html?id=${encodeURIComponent(p.id)}" title="Estado: ${esc(p.estado)}">${esc(p.id)}</a>`;
       });
       htmlSalas += `</div></div>`;
     }
@@ -65,7 +75,8 @@ async function cargarPanel() {
     if (puedeGestionar(usuario)) actualizarSelectoresGestion();
   } catch (error) {
     console.error('Error conectando a la API:', error);
-    document.getElementById('dashboard-stats').innerHTML = `<p style="color:red">Error al conectar con la base de datos.</p>`;
+    document.getElementById('dashboard-stats').innerHTML = '';
+    document.getElementById('salas-content').innerHTML = '<div class="panel"><p class="estado-msg error">No se pudo cargar la información.</p></div>';
   }
 }
 
@@ -154,7 +165,7 @@ function actualizarSelectoresGestion() {
   let opcionesEliminar = '<option value="">Seleccione un equipo...</option>';
   const todosOrdenados = [...computadoresActuales].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
   todosOrdenados.forEach(c => {
-    opcionesEliminar += `<option value="${c.id}">${c.id} (Sala ${c.sala})</option>`;
+    opcionesEliminar += `<option value="${esc(c.id)}">${esc(c.id)} (Sala ${esc(c.sala)})</option>`;
   });
   document.getElementById('select-pc-eliminar').innerHTML = opcionesEliminar;
 
@@ -166,13 +177,13 @@ function actualizarSelectoresGestion() {
     for (let i = 1; i <= maxNum; i++) {
       if (!numeros.includes(i)) {
         const idFormateado = prefijo + i.toString().padStart(2, '0');
-        opcionesAgregar += `<option value="${idFormateado}" data-sala="${sala}">${idFormateado} (Espacio vacío)</option>`;
+        opcionesAgregar += `<option value="${idFormateado}" data-sala="${esc(sala)}">${idFormateado} (Espacio vacío)</option>`;
       }
     }
     for (let i = 1; i <= 2; i++) {
       const numNuevo = maxNum + i;
       const idFormateado = prefijo + numNuevo.toString().padStart(2, '0');
-      opcionesAgregar += `<option value="${idFormateado}" data-sala="${sala}">${idFormateado} (Nuevo código)</option>`;
+      opcionesAgregar += `<option value="${idFormateado}" data-sala="${esc(sala)}">${idFormateado} (Nuevo código)</option>`;
     }
     opcionesAgregar += `</optgroup>`;
   }
