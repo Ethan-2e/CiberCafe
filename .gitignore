@@ -3,3 +3,4 @@ node_modules/
 atlas-credentials.env
 .DS_Store
 npm-debug.log*
+*.xlsx
