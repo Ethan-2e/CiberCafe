@@ -1,44 +1,82 @@
 const router = require('express').Router();
 const Computador = require('../models/Computador');
+const Sesion = require('../models/Sesion');
+const Incidencia = require('../models/Incidencia');
 const { autenticar, autorizar } = require('../middleware/auth');
 
 router.use(autenticar);
 
 const CODIGO_RE = /^[GPE]\d{2,}$/;
+const SALAS = ['General', 'Gamer', 'Grupal'];
+const ESTADOS = ['disponible', 'en_uso', 'falla'];
+
+function texto(valor) {
+  return typeof valor === 'string' ? valor.trim() : '';
+}
+
+function errorValidacion(res, mensaje) {
+  return res.status(400).json({ error: mensaje });
+}
+
+function manejarError(res, error, mensaje) {
+  if (error && (error.name === 'ValidationError' || error.name === 'CastError')) {
+    return res.status(400).json({ error: error.message });
+  }
+  console.error(mensaje, error);
+  return res.status(500).json({ error: mensaje });
+}
 
 router.get('/', async (req, res) => {
   try {
     const filtro = {};
-    if (req.query.estado) filtro.estado = req.query.estado;
+    if (req.query.estado !== undefined) {
+      const estado = texto(req.query.estado);
+      if (!ESTADOS.includes(estado)) {
+        return errorValidacion(res, 'Estado inválido. Usa disponible, en_uso o falla.');
+      }
+      filtro.estado = estado;
+    }
     const lista = await Computador.find(filtro).sort({ codigo: 1 });
     return res.json(lista);
   } catch (error) {
-    console.error('Error al listar computadores:', error);
-    return res.status(500).json({ error: 'Error al listar computadores' });
+    return manejarError(res, error, 'Error al listar computadores');
   }
 });
 
 router.get('/:codigo', async (req, res) => {
   try {
-    const equipo = await Computador.findOne({ codigo: req.params.codigo.toUpperCase() });
+    const codigo = texto(req.params.codigo).toUpperCase();
+    if (!CODIGO_RE.test(codigo)) {
+      return errorValidacion(res, 'Código inválido. Usa G01, P01 o E01.');
+    }
+    const equipo = await Computador.findOne({ codigo });
     if (!equipo) return res.status(404).json({ error: 'Equipo no encontrado' });
     return res.json(equipo);
   } catch (error) {
-    console.error('Error al obtener computador:', error);
-    return res.status(500).json({ error: 'Error al obtener computador' });
+    return manejarError(res, error, 'Error al obtener computador');
   }
 });
 
 router.post('/', autorizar('operador', 'administrador'), async (req, res) => {
   try {
     const body = req.body || {};
-    const codigo = String(body.codigo || body.id || '').trim().toUpperCase();
-    const { sala, estado = 'disponible', motivo = '' } = body;
+    const codigo = texto(body.codigo || body.id).toUpperCase();
+    const sala = texto(body.sala);
+    const estado = body.estado === undefined ? 'disponible' : texto(body.estado);
+    const motivo = texto(body.motivo);
 
     if (!CODIGO_RE.test(codigo)) {
-      return res.status(400).json({ error: 'Código inválido. Usa G01, P01 o E01.' });
+      return errorValidacion(res, 'Código inválido. Usa G01, P01 o E01.');
     }
-    if (!sala) return res.status(400).json({ error: 'Falta la sala' });
+    if (!SALAS.includes(sala)) {
+      return errorValidacion(res, 'Sala inválida. Usa General, Gamer o Grupal.');
+    }
+    if (!ESTADOS.includes(estado)) {
+      return errorValidacion(res, 'Estado inválido. Usa disponible, en_uso o falla.');
+    }
+    if (motivo.length > 300) {
+      return errorValidacion(res, 'El motivo no puede superar los 300 caracteres.');
+    }
 
     const existe = await Computador.findOne({ codigo });
     if (existe) return res.status(409).json({ error: 'El código ya existe' });
@@ -46,25 +84,48 @@ router.post('/', autorizar('operador', 'administrador'), async (req, res) => {
     const creado = await Computador.create({ codigo, sala, estado, motivo });
     return res.status(201).json(creado);
   } catch (error) {
-    console.error('Error al crear computador:', error);
-    return res.status(500).json({ error: 'Error al crear computador' });
+    return manejarError(res, error, 'Error al crear computador');
   }
 });
 
 router.patch('/:codigo', autorizar('operador', 'administrador'), async (req, res) => {
   try {
+    const codigo = texto(req.params.codigo).toUpperCase();
+    if (!CODIGO_RE.test(codigo)) {
+      return errorValidacion(res, 'Código inválido. Usa G01, P01 o E01.');
+    }
+
     const body = req.body || {};
     const campos = {};
-    if (body.estado !== undefined) campos.estado = body.estado;
-    if (body.motivo !== undefined) campos.motivo = body.motivo;
-    if (body.sala !== undefined) campos.sala = body.sala;
+
+    if (body.estado !== undefined) {
+      const estado = texto(body.estado);
+      if (!ESTADOS.includes(estado)) {
+        return errorValidacion(res, 'Estado inválido. Usa disponible, en_uso o falla.');
+      }
+      campos.estado = estado;
+    }
+    if (body.sala !== undefined) {
+      const sala = texto(body.sala);
+      if (!SALAS.includes(sala)) {
+        return errorValidacion(res, 'Sala inválida. Usa General, Gamer o Grupal.');
+      }
+      campos.sala = sala;
+    }
+    if (body.motivo !== undefined) {
+      const motivo = texto(body.motivo);
+      if (motivo.length > 300) {
+        return errorValidacion(res, 'El motivo no puede superar los 300 caracteres.');
+      }
+      campos.motivo = motivo;
+    }
 
     if (Object.keys(campos).length === 0) {
-      return res.status(400).json({ error: 'No hay campos para actualizar' });
+      return errorValidacion(res, 'No hay campos para actualizar');
     }
 
     const actualizado = await Computador.findOneAndUpdate(
-      { codigo: req.params.codigo.toUpperCase() },
+      { codigo },
       { $set: campos },
       { new: true, runValidators: true }
     );
@@ -72,21 +133,29 @@ router.patch('/:codigo', autorizar('operador', 'administrador'), async (req, res
     if (!actualizado) return res.status(404).json({ error: 'Equipo no encontrado' });
     return res.json(actualizado);
   } catch (error) {
-    console.error('Error al actualizar computador:', error);
-    return res.status(400).json({ error: 'Error al actualizar computador' });
+    return manejarError(res, error, 'Error al actualizar computador');
   }
 });
 
 router.delete('/:codigo', autorizar('operador', 'administrador'), async (req, res) => {
   try {
-    const eliminado = await Computador.findOneAndDelete({
-      codigo: req.params.codigo.toUpperCase()
-    });
-    if (!eliminado) return res.status(404).json({ error: 'Equipo no encontrado' });
+    const codigo = texto(req.params.codigo).toUpperCase();
+    if (!CODIGO_RE.test(codigo)) {
+      return errorValidacion(res, 'Código inválido. Usa G01, P01 o E01.');
+    }
+
+    const equipo = await Computador.findOne({ codigo });
+    if (!equipo) return res.status(404).json({ error: 'Equipo no encontrado' });
+
+    await Promise.all([
+      Sesion.deleteMany({ puesto: equipo.codigo }),
+      Incidencia.deleteMany({ puesto: equipo.codigo })
+    ]);
+    await Computador.deleteOne({ _id: equipo._id });
+
     return res.json({ ok: true });
   } catch (error) {
-    console.error('Error al eliminar computador:', error);
-    return res.status(500).json({ error: 'Error al eliminar computador' });
+    return manejarError(res, error, 'Error al eliminar computador');
   }
 });
 
