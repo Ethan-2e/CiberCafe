@@ -9,6 +9,8 @@ router.use(autenticar);
 const CODIGO_RE = /^[GPE]\d{2,}$/;
 const SALAS = ['General', 'Gamer', 'Grupal'];
 const ESTADOS = ['disponible', 'en_uso', 'falla'];
+const { TIPOS_NOTA } = Computador;
+const MAX_NOTAS = 30;
 
 function texto(valor) {
   return typeof valor === 'string' ? valor.trim() : '';
@@ -156,6 +158,43 @@ router.delete('/:codigo', autorizar('operador', 'administrador'), async (req, re
     return res.json({ ok: true });
   } catch (error) {
     return manejarError(res, error, 'Error al eliminar computador');
+  }
+});
+
+router.post('/:codigo/notas', autorizar('operador', 'administrador'), async (req, res) => {
+  try {
+    const codigo = texto(req.params.codigo).toUpperCase();
+    if (!CODIGO_RE.test(codigo)) {
+      return errorValidacion(res, 'Código inválido. Usa G01, P01 o E01.');
+    }
+
+    const body = req.body || {};
+    const contenido = texto(body.texto);
+    const tipo = body.tipo === undefined ? 'general' : texto(body.tipo);
+
+    if (contenido.length < 1 || contenido.length > 200) {
+      return errorValidacion(res, 'La nota debe tener entre 1 y 200 caracteres.');
+    }
+    if (!TIPOS_NOTA.includes(tipo)) {
+      return errorValidacion(res, 'Tipo de nota inválido. Usa general, incidencia o reserva.');
+    }
+
+    const actualizado = await Computador.findOneAndUpdate(
+      { codigo, [`notas.${MAX_NOTAS - 1}`]: { $exists: false } },
+      { $push: { notas: { texto: contenido, tipo, autor: req.usuario.nombre } } },
+      { new: true, runValidators: true }
+    );
+
+    if (!actualizado) {
+      const existe = await Computador.exists({ codigo });
+      if (!existe) return res.status(404).json({ error: 'Equipo no encontrado' });
+      return res.status(409).json({ error: `Este equipo ya tiene ${MAX_NOTAS} notas. Elimina alguna antes de agregar otra.` });
+    }
+
+    const creada = actualizado.notas[actualizado.notas.length - 1];
+    return res.status(201).json(creada);
+  } catch (error) {
+    return manejarError(res, error, 'Error al crear la nota');
   }
 });
 
