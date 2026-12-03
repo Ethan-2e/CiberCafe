@@ -8,6 +8,14 @@ const notaSchema = new mongoose.Schema({
   fecha: { type: Date, default: Date.now }
 });
 
+notaSchema.set('toJSON', {
+  transform: (_doc, ret) => {
+    ret.id = ret.id.toString();
+    delete ret._id;
+    return ret;
+  }
+});
+
 const computadorSchema = new mongoose.Schema({
   codigo: { type: String, required: true, unique: true, trim: true, uppercase: true },
   sala:   { type: String, required: true, trim: true },
@@ -18,6 +26,13 @@ const computadorSchema = new mongoose.Schema({
 
 computadorSchema.set('toJSON', {
   transform: (_doc, ret) => {
+    if (ret.codigo === undefined) {
+      if (ret._id) {
+        ret.id = ret._id.toString();
+        delete ret._id;
+      }
+      return ret;
+    }
     ret.id = ret.codigo;
     delete ret._id;
     delete ret.__v;
