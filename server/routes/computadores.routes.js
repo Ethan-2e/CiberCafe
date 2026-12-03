@@ -3,6 +3,7 @@ const Computador = require('../models/Computador');
 const Sesion = require('../models/Sesion');
 const Incidencia = require('../models/Incidencia');
 const { autenticar, autorizar } = require('../middleware/auth');
+const mongoose = require('mongoose');
 
 router.use(autenticar);
 
@@ -195,6 +196,30 @@ router.post('/:codigo/notas', autorizar('operador', 'administrador'), async (req
     return res.status(201).json(creada);
   } catch (error) {
     return manejarError(res, error, 'Error al crear la nota');
+  }
+});
+
+router.delete('/:codigo/notas/:notaId', autorizar('operador', 'administrador'), async (req, res) => {
+  try {
+    const codigo = texto(req.params.codigo).toUpperCase();
+    if (!CODIGO_RE.test(codigo)) {
+      return errorValidacion(res, 'Código inválido. Usa G01, P01 o E01.');
+    }
+    if (!mongoose.isValidObjectId(req.params.notaId)) {
+      return errorValidacion(res, 'Id de nota inválido.');
+    }
+
+    const resultado = await Computador.updateOne(
+      { codigo, 'notas._id': req.params.notaId },
+      { $pull: { notas: { _id: req.params.notaId } } }
+    );
+
+    if (resultado.modifiedCount === 0) {
+      return res.status(404).json({ error: 'Nota no encontrada' });
+    }
+    return res.json({ ok: true });
+  } catch (error) {
+    return manejarError(res, error, 'Error al eliminar la nota');
   }
 });
 
