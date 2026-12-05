@@ -4,7 +4,7 @@ const TIPOS_NOTA = ['general', 'incidencia', 'reserva'];
 const notaSchema = new mongoose.Schema({
   texto: { type: String, required: true, trim: true, maxlength: 200 },
   tipo:  { type: String, enum: TIPOS_NOTA, default: 'general' },
-  autor: { type: Sting, required: true, trim: true },
+  autor: { type: String, required: true, trim: true },
   fecha: { type: Date, default: Date.now }
 });
 
