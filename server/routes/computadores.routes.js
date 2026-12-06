@@ -60,8 +60,8 @@ router.get('/:codigo', async (req, res) => {
   }
 });
 
-router.post('/', autorizar('operador', 'administrador'), async (req, res) => {
-  try {
+  router.post('/', autorizar('operador', 'administrador'), async (req, res) => {
+    try {
     const body = req.body || {};
     const codigo = texto(body.codigo || body.id).toUpperCase();
     const sala = texto(body.sala);
@@ -162,8 +162,8 @@ router.delete('/:codigo', autorizar('operador', 'administrador'), async (req, re
   }
 });
 
-router.post('/:codigo/notas', autorizar('operador', 'administrador'), async (req, res) => {
-  try {
+  router.post('/:codigo/notas', autorizar('cliente', 'operador', 'administrador'), async (req, res) => {
+    try {
     const codigo = texto(req.params.codigo).toUpperCase();
     if (!CODIGO_RE.test(codigo)) {
       return errorValidacion(res, 'Código inválido. Usa G01, P01 o E01.');
@@ -182,7 +182,7 @@ router.post('/:codigo/notas', autorizar('operador', 'administrador'), async (req
 
     const actualizado = await Computador.findOneAndUpdate(
       { codigo, [`notas.${MAX_NOTAS - 1}`]: { $exists: false } },
-      { $push: { notas: { texto: contenido, tipo, autor: req.usuario.nombre } } },
+      { $push: { notas: { texto: contenido, tipo, autor: req.usuario.nombre, autorId: req.usuario._id } } },
       { new: true, runValidators: true }
     );
 
@@ -199,7 +199,7 @@ router.post('/:codigo/notas', autorizar('operador', 'administrador'), async (req
   }
 });
 
-router.delete('/:codigo/notas/:notaId', autorizar('operador', 'administrador'), async (req, res) => {
+router.patch('/:codigo/notas/:notaId', autorizar('cliente', 'operador', 'administrador'), async (req, res) => {
   try {
     const codigo = texto(req.params.codigo).toUpperCase();
     if (!CODIGO_RE.test(codigo)) {
@@ -209,14 +209,64 @@ router.delete('/:codigo/notas/:notaId', autorizar('operador', 'administrador'), 
       return errorValidacion(res, 'Id de nota inválido.');
     }
 
-    const resultado = await Computador.updateOne(
-      { codigo, 'notas._id': req.params.notaId },
-      { $pull: { notas: { _id: req.params.notaId } } }
-    );
+    const body = req.body || {};
+    const contenido = texto(body.texto);
+    const tipo = body.tipo === undefined ? undefined : texto(body.tipo);
 
-    if (resultado.modifiedCount === 0) {
-      return res.status(404).json({ error: 'Nota no encontrada' });
+    if (contenido.length < 1 || contenido.length > 200) {
+      return errorValidacion(res, 'La nota debe tener entre 1 y 200 caracteres.');
     }
+    if (tipo !== undefined && !TIPOS_NOTA.includes(tipo)) {
+      return errorValidacion(res, 'Tipo de nota inválido. Usa general, incidencia o reserva.');
+    }
+
+    const equipo = await Computador.findOne({ codigo });
+    if (!equipo) return res.status(404).json({ error: 'Equipo no encontrado' });
+
+    const nota = equipo.notas.id(req.params.notaId);
+    if (!nota) return res.status(404).json({ error: 'Nota no encontrada' });
+
+    const esAdmin = req.usuario.rol === 'administrador';
+    const esAutor = nota.autorId && String(nota.autorId) === String(req.usuario._id);
+    if (!esAdmin && !esAutor) {
+      return res.status(403).json({ error: 'Solo puedes editar tus propios comentarios' });
+    }
+
+    nota.texto = contenido;
+    if (tipo !== undefined) nota.tipo = tipo;
+    await equipo.save();
+
+    return res.json(nota);
+  } catch (error) {
+    return manejarError(res, error, 'Error al editar la nota');
+  }
+});
+
+router.delete('/:codigo/notas/:notaId', autorizar('cliente', 'operador', 'administrador'), async (req, res) => {
+  try {
+    const codigo = texto(req.params.codigo).toUpperCase();
+    if (!CODIGO_RE.test(codigo)) {
+      return errorValidacion(res, 'Código inválido. Usa G01, P01 o E01.');
+    }
+    if (!mongoose.isValidObjectId(req.params.notaId)) {
+      return errorValidacion(res, 'Id de nota inválido.');
+    }
+
+    const equipo = await Computador.findOne({ codigo });
+    if (!equipo) return res.status(404).json({ error: 'Equipo no encontrado' });
+
+    const nota = equipo.notas.id(req.params.notaId);
+    if (!nota) return res.status(404).json({ error: 'Nota no encontrada' });
+
+    const esAdmin = req.usuario.rol === 'administrador';
+    const esAutor = nota.autorId && String(nota.autorId) === String(req.usuario._id);
+    if (!esAdmin && !esAutor) {
+      return res.status(403).json({ error: 'Solo puedes eliminar tus propios comentarios' });
+    }
+
+    equipo.notas.pull(req.params.notaId);
+    await equipo.save();
+
     return res.json({ ok: true });
   } catch (error) {
     return manejarError(res, error, 'Error al eliminar la nota');

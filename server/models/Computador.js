@@ -5,12 +5,14 @@ const notaSchema = new mongoose.Schema({
   texto: { type: String, required: true, trim: true, maxlength: 200 },
   tipo:  { type: String, enum: TIPOS_NOTA, default: 'general' },
   autor: { type: String, required: true, trim: true },
+  autorId: { type: mongoose.Schema.Types.ObjectId, ref: 'Usuario' },
   fecha: { type: Date, default: Date.now }
 });
 
 notaSchema.set('toJSON', {
   transform: (_doc, ret) => {
     ret.id = ret.id.toString();
+    if (ret.autorId) ret.autorId = ret.autorId.toString();
     delete ret._id;
     return ret;
   }
