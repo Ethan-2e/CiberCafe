@@ -123,13 +123,13 @@ document.getElementById('form-detalle').addEventListener('submit', async (e) => 
   }
 
   try {
-    await apiFetch(`/computadores/${encodeURIComponent(equipoId)}`, {
+    const actualizado = await apiFetch(`/computadores/${encodeURIComponent(equipoId)}`, {
       method: 'PATCH',
       body: JSON.stringify({ estado: nuevoEstado, motivo })
     });
 
-    document.getElementById('estado-actual').textContent = nuevoEstado.replace('_', ' ').toUpperCase();
-    document.getElementById('motivo-actual').textContent = motivo;
+    document.getElementById('estado-actual').textContent = String(actualizado.estado).replace('_', ' ').toUpperCase();
+    document.getElementById('motivo-actual').textContent = actualizado.motivo || 'Ninguno';
     inputMotivo.value = '';
     mostrarMensaje('El estado se actualizó correctamente.', 'ok');
   } catch (error) {
