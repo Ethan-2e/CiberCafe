@@ -12,7 +12,7 @@ El proyecto lo hicimos para la Entrega 3. La página está funcionando en https:
 
 ## Cómo está armado
 
-El backend está hecho con Node.js, Express y MongoDB Atlas, usando Mongoose para los modelos. El frontend es HTML, CSS y JavaScript normal, sin framework, y está todo dentro de `public/`. En la instancia, Nginx sirve esos archivos y manda las rutas `/api` al backend, que queda corriendo con systemd.
+El backend está hecho con Node.js, Express y MongoDB Atlas, usando Mongoose para los modelos. El frontend es HTML, CSS y JavaScript normal, sin framework, y está todo dentro de `public/`. Lo dejamos así porque fue el enfoque que nos autorizó el profesor para esta entrega. En la instancia, Nginx sirve esos archivos y manda las rutas `/api` al backend, que queda corriendo con systemd.
 
 La estructura es esta:
 
@@ -63,7 +63,7 @@ El seed deja 30 computadores repartidos en las salas General, Gamer y Grupal, ad
 
 ## Qué se puede hacer
 
-Al entrar con un operador o administrador se ve el panel operativo, con el resumen de equipos disponibles, en uso y con falla. Desde ahí se puede cambiar el estado de un computador y dejar el motivo. También se pueden agregar o eliminar equipos, crear una sesión para un cliente, finalizarla y registrar o borrar incidencias. Cuando se registra una incidencia, el equipo queda marcado en falla; cuando se elimina, vuelve a quedar disponible si no tiene otras fallas o sesiones activas.
+Al entrar con un operador o administrador se ve el panel operativo, con el resumen de equipos disponibles, en uso y con falla. Desde ahí se puede cambiar el estado de un computador y dejar el motivo. También se pueden agregar o eliminar equipos, crear una sesión para un cliente, finalizarla y registrar o borrar incidencias. Cuando se registra una incidencia, el equipo queda marcado en falla; cuando se elimina, vuelve a quedar disponible si no tiene otras fallas o sesiones activas. En el detalle de cada equipo hay un espacio de comentarios para ir dejando notas internas (mantenimiento, incidencias, reservas).
 
 El usuario cliente entra directo a una página para reservar: elige un computador disponible, una fecha y una hora, y la reserva queda pendiente. En la página de nueva sesión, el operador o el administrador la puede confirmar o cancelar. Si pasan más de 30 minutos desde la hora reservada y nadie la confirma, se cancela sola.
 
@@ -80,11 +80,12 @@ Los principales son estos:
 - `GET /api/auth/me`: devuelve el usuario de la sesión actual.
 - `GET /api/computadores` y `GET /api/computadores/:codigo`: listan y muestran equipos.
 - `POST`, `PATCH` y `DELETE` en `/api/computadores`: crean, actualizan y eliminan equipos, solo para operador o administrador.
+- `POST`, `PATCH` y `DELETE` en `/api/computadores/:codigo/notas`: crean, editan y eliminan comentarios en un equipo. Cada quien puede editar los suyos y el administrador cualquiera.
 - `GET /api/sesiones`, `POST /api/sesiones` y `DELETE /api/sesiones/:id`: listan, crean y finalizan sesiones.
 - `GET /api/incidencias`, `POST /api/incidencias` y `DELETE /api/incidencias/:id`: listan, crean y eliminan incidencias.
 - `GET /api/reservas`, `POST /api/reservas`, `PATCH /api/reservas/:id/confirmar` y `DELETE /api/reservas/:id`: listan, crean, confirman y cancelan reservas.
 
-Todo lo que no es de autenticación pide sesión. Las rutas que modifican datos piden rol de operador o administrador, salvo las reservas, donde el cliente también puede crear y cancelar las suyas.
+Todo lo que no es de autenticación pide sesión. La gestión (crear, editar y eliminar equipos, sesiones e incidencias) pide rol de operador o administrador, igual que leer sesiones, incidencias y el detalle de un equipo. El cliente puede listar los equipos, reservar y cancelar sus reservas; no puede ver la gestión. En las reservas, la edición y la eliminación están limitadas a quien creó la reserva o al staff.
 
 ## Seguridad
 
@@ -98,13 +99,15 @@ En la instancia el repositorio está en `/var/www/html/project`. Nginx sirve la 
 
 El certificado se instaló con Certbot y el servidor redirige el HTTP a HTTPS.
 
+Para actualizar la instancia con una versión nueva se hace `git pull` en `/var/www/html/project` y después `sudo systemctl restart cibercafe-api`. La versión que quedó desplegada es la del commit que se indica al final.
+
 ## Accesibilidad
 
 Los formularios tienen sus etiquetas asociadas con `for` e `id`, los mensajes de error y de estado se anuncian con `role="alert"` o `aria-live`, y se puede navegar con el teclado porque el foco se ve. En pantallas chicas las tablas se pueden desplazar horizontalmente para que no se rompa el resto de la página.
 
 ## Pruebas
 
-Las pruebas que fuimos haciendo están en `PRUEBAS.md`, con los comandos y lo que debería salir en cada caso.
+Las pruebas que fuimos haciendo están en `PRUEBAS.md`, con los comandos y lo que debería salir en cada caso. Además dejamos un script que corre las pruebas principales de la API con `npm test` (tiene que estar el backend levantado y con los datos del seed).
 
 ## Commit evaluado
 
