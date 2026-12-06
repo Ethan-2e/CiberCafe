@@ -1,26 +1,107 @@
-1.- Pasos para tener una instancia funcionando en aws:
-    -El repositorio dentro de /var/www/html/project debe haber sido actualizado con git pull
-    -Una vez ya actualizado, se debe iniciar el backend con el json-server incluido en el proyecto (0.17.4):
-        sudo node node_modules/json-server/lib/cli/bin.js --watch db.json --port 3000 --host 0.0.0.0
-    -Importante: no usar el json-server global (v1), porque ignora los ids personalizados y genera ids aleatorios.
+# CiberCafé Nova
 
-    NOTA: Ya no es necesario iniciar backend manualmente, se hizo un trigger con systemd cada que se prende la instancia
+CiberCafé Nova es una página para administrar un cibercafé. La idea es que un operador pueda ver qué computadores están libres, en uso o con falla, asignar sesiones a los clientes y dejar registradas las incidencias. También existe un usuario cliente, que solo puede mirar el panel y no puede crear ni borrar nada.
 
+El proyecto lo hicimos para la Entrega 3. La página está funcionando en https://100-51-163-177.sslip.io y el código está en https://github.com/Ethan-2e/CiberCafe.
 
-    Funcionalidades de esta versión de la app:
-        -Login Simulado: Ahora se cuenta con un login simulado que (ojo, de momento solamente, más a futuro será un Oauth real) acepta cualquier correo con estructura adecuada y un minimo de 8 caracteres para la contraseña y un maximo de 16.
-        -Panel operativo: Se cuenta con una página principal la cual es un daashboard con un resumen de 3 cards que muestran cuantos pc hay disponibles, en uso o que presentan una falla. Además cuenta con 3 secciones interactivas donde se puede revisar y modificar el estado de cada pc.
-        -Gestión de equipos: Dentro del panel operativo tenemos un modal que nos permite gestionar el inventario eliminando o añadiendo por código equipos nuevos.
-        -Control de estado: Al hacer click en uno de los equipos se puede cambiar su estado y justificar el cambio en caso de hacerlo.
-        -Nueva Sesion: Para asignar sesiones a los usuarios nuevos.
-        -Historeial de sesiones activas: permite gestionarlas y finalizarlas si se desea.
-        -Incidencias: Esta página es para mostrar las incidencias activas y añadir o eliminarlas.
+## Quiénes somos
 
-Integrante 1: Vicente Méndez
-Integrante 2: Ethan Pérez
-Integrante 3: Valeria Meza
-Repositorio: https://github.com/Ethan-2e/CiberCafe
-Link página: http://100.51.163.177
+- Ethan Pérez
+- Valeria Meza
+- Vicente Méndez
 
+## Cómo está armado
 
-dsds
+El backend está hecho con Node.js, Express y MongoDB Atlas, usando Mongoose para los modelos. El frontend es HTML, CSS y JavaScript normal, sin framework, y está todo dentro de `public/`. En la instancia, Nginx sirve esos archivos y manda las rutas `/api` al backend, que queda corriendo con systemd.
+
+La estructura es esta:
+
+public/   la interfaz
+server/   la API, los modelos y el seed
+deploy/   los archivos de nginx y systemd
+
+La sesión funciona con un token JWT que se guarda en una cookie `HttpOnly`, así que desde JavaScript no se puede leer. En producción esa cookie también va con `Secure` y `SameSite=Lax`.
+
+## Qué se necesita
+
+- Node.js 18 o superior
+- Una base de datos en MongoDB Atlas
+
+## Cómo levantarlo en local
+
+1. Instalar las dependencias con `npm install`.
+2. Copiar `.env.example` a `.env` y completar los valores.
+3. Cargar los datos iniciales con `npm run seed`.
+4. Levantar el backend con `npm start`.
+5. Abrir `public/login.html` con un servidor estático o entrar a la instancia.
+
+La API queda en `http://localhost:3000/api`.
+
+## Variables de entorno
+
+El proyecto usa estas variables:
+
+- `PORT`: puerto del backend. Por defecto es `3000`.
+- `NODE_ENV`: el entorno en que corre.
+- `MONGODB_URI`: la cadena de conexión de MongoDB Atlas.
+- `JWT_SECRET`: el secreto con el que se firman los tokens.
+- `CLIENT_ORIGIN`: el origen que se permite en CORS.
+- `COOKIE_SECURE`: se pone en `true` cuando hay HTTPS.
+
+## Scripts
+
+- `npm start`: inicia el backend.
+- `npm run dev`: lo inicia con nodemon.
+- `npm run seed`: carga las salas, los computadores, los datos de ejemplo y los usuarios.
+
+El seed deja 30 computadores repartidos en las salas General, Gamer y Grupal, además de un par de sesiones y de incidencias para que se vea algo en el panel desde el principio. También crea estos usuarios:
+
+- `admin@cibercafe.cl` con contraseña `Admin1234`, rol administrador.
+- `operador@cibercafe.cl` con contraseña `Operador1234`, rol operador.
+- `cliente@cibercafe.cl` con contraseña `Cliente1234`, rol cliente.
+
+## Qué se puede hacer
+
+Al entrar con un operador o administrador se ve el panel operativo, con el resumen de equipos disponibles, en uso y con falla. Desde ahí se puede cambiar el estado de un computador y dejar el motivo. También se pueden agregar o eliminar equipos, crear una sesión para un cliente, finalizarla y registrar o borrar incidencias. Cuando se registra una incidencia, el equipo queda marcado en falla; cuando se elimina, vuelve a quedar disponible si no tiene otras fallas o sesiones activas.
+
+El usuario cliente solo entra al panel y no ve las opciones de gestión.
+
+## Endpoints
+
+Los principales son estos:
+
+- `GET /api/health`: revisa si la API y la base de datos están bien.
+- `POST /api/auth/login`: inicia sesión.
+- `POST /api/auth/register`: registra un usuario.
+- `POST /api/auth/logout`: cierra la sesión.
+- `GET /api/auth/me`: devuelve el usuario de la sesión actual.
+- `GET /api/computadores` y `GET /api/computadores/:codigo`: listan y muestran equipos.
+- `POST`, `PATCH` y `DELETE` en `/api/computadores`: crean, actualizan y eliminan equipos, solo para operador o administrador.
+- `GET /api/sesiones`, `POST /api/sesiones` y `DELETE /api/sesiones/:id`: listan, crean y finalizan sesiones.
+- `GET /api/incidencias`, `POST /api/incidencias` y `DELETE /api/incidencias/:id`: listan, crean y eliminan incidencias.
+
+Todo lo que no es de autenticación pide sesión. Las rutas que modifican datos piden rol de operador o administrador.
+
+## Seguridad
+
+Las contraseñas se guardan con bcrypt, nunca en texto plano. La sesión va en una cookie `HttpOnly`, y en producción también `Secure` y `SameSite=Lax`. Las rutas validan los datos antes de llegar a MongoDB y responden `400` cuando algo viene mal, `401` cuando no hay sesión y `403` cuando el usuario no tiene permisos.
+
+Además usamos Helmet, CORS restringido al origen del cliente y un límite de intentos en el login. En la instancia el sitio funciona con HTTPS usando un certificado de Let's Encrypt. Los archivos `.env` y las credenciales no se sirven desde `public/`.
+
+## Despliegue
+
+En la instancia el repositorio está en `/var/www/html/project`. Nginx sirve la carpeta `public/` y redirige `/api` al backend en el puerto `3000`. El backend corre con la unidad `cibercafe-api.service`, que se reinicia sola si se cae. Los archivos de referencia quedaron en `deploy/nginx.conf` y `deploy/cibercafe-api.service`.
+
+El certificado se instaló con Certbot y el servidor redirige el HTTP a HTTPS.
+
+## Accesibilidad
+
+Los formularios tienen sus etiquetas asociadas con `for` e `id`, los mensajes de error y de estado se anuncian con `role="alert"` o `aria-live`, y se puede navegar con el teclado porque el foco se ve. En pantallas chicas las tablas se pueden desplazar horizontalmente para que no se rompa el resto de la página.
+
+## Pruebas
+
+Las pruebas que fuimos haciendo están en `PRUEBAS.md`, con los comandos y lo que debería salir en cada caso.
+
+## Commit evaluado
+
+Se completa al final con el hash del último commit funcional.
