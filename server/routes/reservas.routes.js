@@ -74,6 +74,15 @@ router.post('/', autorizar('cliente', 'operador', 'administrador'), async (req, 
       return res.status(409).json({ error: 'El equipo no está disponible' });
     }
 
+    const duplicada = await Reserva.findOne({
+      puesto: equipo.codigo,
+      programadaPara,
+      estado: 'pendiente'
+    });
+    if (duplicada) {
+      return res.status(409).json({ error: 'Ya hay una reserva pendiente para ese puesto en esa fecha y hora.' });
+    }
+
     const reserva = await Reserva.create({
       usuario: req.usuario._id,
       cliente: req.usuario.nombre,

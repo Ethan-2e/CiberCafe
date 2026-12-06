@@ -24,7 +24,7 @@ function manejarError(res, error, mensaje) {
   return res.status(500).json({ error: mensaje });
 }
 
-router.get('/', async (req, res) => {
+router.get('/', autorizar('operador', 'administrador'), async (req, res) => {
   try {
     const lista = await Incidencia.find().sort({ createdAt: 1 });
     return res.json(lista);

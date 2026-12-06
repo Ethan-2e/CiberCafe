@@ -1,8 +1,8 @@
 const mongoose = require('mongoose');
 
 const incidenciaSchema = new mongoose.Schema({
-  puesto: { type: String, required: true, trim: true },
-  descripcion: { type: String, required: true, trim: true },
+  puesto: { type: String, required: true, trim: true, uppercase: true, match: /^[GPE]\d{2,}$/ },
+  descripcion: { type: String, required: true, trim: true, minlength: 5, maxlength: 300 },
   fecha: { type: String, required: true }
 }, { timestamps: true, collection: 'incidencias' });
 

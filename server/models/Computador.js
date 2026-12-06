@@ -21,10 +21,10 @@ notaSchema.set('toJSON', {
 });
 
 const computadorSchema = new mongoose.Schema({
-  codigo: { type: String, required: true, unique: true, trim: true, uppercase: true },
-  sala:   { type: String, required: true, trim: true },
+  codigo: { type: String, required: true, unique: true, trim: true, uppercase: true, match: /^[GPE]\d{2,}$/ },
+  sala:   { type: String, required: true, trim: true, enum: ['General', 'Gamer', 'Grupal'] },
   estado: { type: String, enum: ['disponible', 'en_uso', 'falla'], default: 'disponible' },
-  motivo: { type: String, default: '', trim: true },
+  motivo: { type: String, default: '', trim: true, maxlength: 300 },
   notas: { type: [notaSchema], default: [] }
 }, { timestamps: true, collection: 'computadores' });
 

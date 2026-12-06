@@ -2,6 +2,7 @@ const router = require('express').Router();
 const Computador = require('../models/Computador');
 const Sesion = require('../models/Sesion');
 const Incidencia = require('../models/Incidencia');
+const Reserva = require('../models/Reserva');
 const { autenticar, autorizar } = require('../middleware/auth');
 const mongoose = require('mongoose');
 
@@ -46,7 +47,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.get('/:codigo', async (req, res) => {
+router.get('/:codigo', autorizar('operador', 'administrador'), async (req, res) => {
   try {
     const codigo = texto(req.params.codigo).toUpperCase();
     if (!CODIGO_RE.test(codigo)) {
@@ -80,6 +81,9 @@ router.get('/:codigo', async (req, res) => {
     if (motivo.length > 300) {
       return errorValidacion(res, 'El motivo no puede superar los 300 caracteres.');
     }
+    if (estado !== 'disponible' && motivo.length === 0) {
+      return errorValidacion(res, 'El motivo es obligatorio cuando el equipo no queda disponible.');
+    }
 
     const existe = await Computador.findOne({ codigo });
     if (existe) return res.status(409).json({ error: 'El código ya existe' });
@@ -105,6 +109,10 @@ router.patch('/:codigo', autorizar('operador', 'administrador'), async (req, res
       const estado = texto(body.estado);
       if (!ESTADOS.includes(estado)) {
         return errorValidacion(res, 'Estado inválido. Usa disponible, en_uso o falla.');
+      }
+      const motivo = texto(body.motivo);
+      if (motivo.length === 0) {
+        return errorValidacion(res, 'El motivo es obligatorio al cambiar el estado.');
       }
       campos.estado = estado;
     }
@@ -154,6 +162,10 @@ router.delete('/:codigo', autorizar('operador', 'administrador'), async (req, re
       Sesion.deleteMany({ puesto: equipo.codigo }),
       Incidencia.deleteMany({ puesto: equipo.codigo })
     ]);
+    await Reserva.updateMany(
+      { puesto: equipo.codigo, estado: 'pendiente' },
+      { $set: { estado: 'cancelada' } }
+    );
     await Computador.deleteOne({ _id: equipo._id });
 
     return res.json({ ok: true });
@@ -162,7 +174,7 @@ router.delete('/:codigo', autorizar('operador', 'administrador'), async (req, re
   }
 });
 
-  router.post('/:codigo/notas', autorizar('cliente', 'operador', 'administrador'), async (req, res) => {
+  router.post('/:codigo/notas', autorizar('operador', 'administrador'), async (req, res) => {
     try {
     const codigo = texto(req.params.codigo).toUpperCase();
     if (!CODIGO_RE.test(codigo)) {
@@ -199,7 +211,7 @@ router.delete('/:codigo', autorizar('operador', 'administrador'), async (req, re
   }
 });
 
-router.patch('/:codigo/notas/:notaId', autorizar('cliente', 'operador', 'administrador'), async (req, res) => {
+router.patch('/:codigo/notas/:notaId', autorizar('operador', 'administrador'), async (req, res) => {
   try {
     const codigo = texto(req.params.codigo).toUpperCase();
     if (!CODIGO_RE.test(codigo)) {
@@ -242,7 +254,7 @@ router.patch('/:codigo/notas/:notaId', autorizar('cliente', 'operador', 'adminis
   }
 });
 
-router.delete('/:codigo/notas/:notaId', autorizar('cliente', 'operador', 'administrador'), async (req, res) => {
+router.delete('/:codigo/notas/:notaId', autorizar('operador', 'administrador'), async (req, res) => {
   try {
     const codigo = texto(req.params.codigo).toUpperCase();
     if (!CODIGO_RE.test(codigo)) {

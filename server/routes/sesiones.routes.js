@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const Sesion = require('../models/Sesion');
 const Computador = require('../models/Computador');
+const Incidencia = require('../models/Incidencia');
 const { autenticar, autorizar } = require('../middleware/auth');
 
 router.use(autenticar);
@@ -24,7 +25,7 @@ function manejarError(res, error, mensaje) {
   return res.status(500).json({ error: mensaje });
 }
 
-router.get('/', async (req, res) => {
+router.get('/', autorizar('operador', 'administrador'), async (req, res) => {
   try {
     const lista = await Sesion.find().sort({ createdAt: 1 });
     return res.json(lista);
@@ -80,12 +81,22 @@ router.delete('/:id', autorizar('operador', 'administrador'), async (req, res) =
     const sesion = await Sesion.findByIdAndDelete(req.params.id);
     if (!sesion) return res.status(404).json({ error: 'Sesión no encontrada' });
 
-    const restantes = await Sesion.countDocuments({ puesto: sesion.puesto });
+    const [restantes, incidencias] = await Promise.all([
+      Sesion.countDocuments({ puesto: sesion.puesto }),
+      Incidencia.countDocuments({ puesto: sesion.puesto })
+    ]);
     if (restantes === 0) {
-      await Computador.updateOne(
-        { codigo: sesion.puesto },
-        { $set: { estado: 'disponible', motivo: '' } }
-      );
+      if (incidencias > 0) {
+        await Computador.updateOne(
+          { codigo: sesion.puesto },
+          { $set: { estado: 'falla' } }
+        );
+      } else {
+        await Computador.updateOne(
+          { codigo: sesion.puesto },
+          { $set: { estado: 'disponible', motivo: '' } }
+        );
+      }
     }
 
     return res.json({ ok: true });
