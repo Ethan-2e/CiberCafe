@@ -11,9 +11,11 @@ const notaSchema = new mongoose.Schema({
 
 notaSchema.set('toJSON', {
   transform: (_doc, ret) => {
-    ret.id = ret.id.toString();
+    if (ret._id) {
+      ret.id = ret._id.toString();
+      delete ret._id;
+    }
     if (ret.autorId) ret.autorId = ret.autorId.toString();
-    delete ret._id;
     return ret;
   }
 });
