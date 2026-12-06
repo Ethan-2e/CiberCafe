@@ -10,6 +10,7 @@ const authRoutes = require('./routes/auth.routes');
 const computadoresRoutes = require('./routes/computadores.routes');
 const sesionesRoutes = require('./routes/sesiones.routes');
 const incidenciasRoutes = require('./routes/incidencias.routes');
+const reservasRoutes = require('./routes/reservas.routes');
 
 const app = express();
 
@@ -53,6 +54,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/computadores', computadoresRoutes);
 app.use('/api/sesiones', sesionesRoutes);
 app.use('/api/incidencias', incidenciasRoutes);
+app.use('/api/reservas', reservasRoutes);
 
 app.use((req, res) => res.status(404).json({ error: 'Ruta no encontrada' }));
 
@@ -61,6 +63,9 @@ const PORT = process.env.PORT || 3000;
 connectDB()
   .then(() => {
     app.listen(PORT, () => console.log(`API en http://localhost:${PORT}/api`));
+    setInterval(() => {
+      reservasRoutes.expirarVencidas().catch(() => {});
+    }, 60 * 1000);
   })
   .catch((error) => {
     console.error('No se pudo iniciar el servidor:', error.message);

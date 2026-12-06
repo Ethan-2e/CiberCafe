@@ -1,6 +1,6 @@
 # CiberCafé Nova
 
-CiberCafé Nova es una página para administrar un cibercafé. La idea es que un operador pueda ver qué computadores están libres, en uso o con falla, asignar sesiones a los clientes y dejar registradas las incidencias. También existe un usuario cliente, que solo puede mirar el panel y no puede crear ni borrar nada.
+CiberCafé Nova es una página para administrar un cibercafé. La idea es que un operador pueda ver qué computadores están libres, en uso o con falla, asignar sesiones a los clientes y dejar registradas las incidencias. También existe un usuario cliente, que entra a una página simple para reservar una sesión y no ve las opciones de gestión.
 
 El proyecto lo hicimos para la Entrega 3. La página está funcionando en https://100-51-163-177.sslip.io y el código está en https://github.com/Ethan-2e/CiberCafe.
 
@@ -53,6 +53,7 @@ El proyecto usa estas variables:
 - `npm start`: inicia el backend.
 - `npm run dev`: lo inicia con nodemon.
 - `npm run seed`: carga las salas, los computadores, los datos de ejemplo y los usuarios.
+- `npm run seed:clean`: carga solo las salas, los computadores y los usuarios, sin sesiones ni incidencias de ejemplo.
 
 El seed deja 30 computadores repartidos en las salas General, Gamer y Grupal, además de un par de sesiones y de incidencias para que se vea algo en el panel desde el principio. También crea estos usuarios:
 
@@ -64,7 +65,7 @@ El seed deja 30 computadores repartidos en las salas General, Gamer y Grupal, ad
 
 Al entrar con un operador o administrador se ve el panel operativo, con el resumen de equipos disponibles, en uso y con falla. Desde ahí se puede cambiar el estado de un computador y dejar el motivo. También se pueden agregar o eliminar equipos, crear una sesión para un cliente, finalizarla y registrar o borrar incidencias. Cuando se registra una incidencia, el equipo queda marcado en falla; cuando se elimina, vuelve a quedar disponible si no tiene otras fallas o sesiones activas.
 
-El usuario cliente solo entra al panel y no ve las opciones de gestión.
+El usuario cliente entra directo a una página para reservar: elige un computador disponible, una fecha y una hora, y la reserva queda pendiente. En la página de nueva sesión, el operador o el administrador la puede confirmar o cancelar. Si pasan más de 30 minutos desde la hora reservada y nadie la confirma, se cancela sola.
 
 También hicimos una página de registro (`public/registro.html`) para que la gente se cree una cuenta sola. Esos usuarios quedan siempre con el rol `cliente`; los operadores y administradores los creamos a mano en la base de datos.
 
@@ -81,8 +82,9 @@ Los principales son estos:
 - `POST`, `PATCH` y `DELETE` en `/api/computadores`: crean, actualizan y eliminan equipos, solo para operador o administrador.
 - `GET /api/sesiones`, `POST /api/sesiones` y `DELETE /api/sesiones/:id`: listan, crean y finalizan sesiones.
 - `GET /api/incidencias`, `POST /api/incidencias` y `DELETE /api/incidencias/:id`: listan, crean y eliminan incidencias.
+- `GET /api/reservas`, `POST /api/reservas`, `PATCH /api/reservas/:id/confirmar` y `DELETE /api/reservas/:id`: listan, crean, confirman y cancelan reservas.
 
-Todo lo que no es de autenticación pide sesión. Las rutas que modifican datos piden rol de operador o administrador.
+Todo lo que no es de autenticación pide sesión. Las rutas que modifican datos piden rol de operador o administrador, salvo las reservas, donde el cliente también puede crear y cancelar las suyas.
 
 ## Seguridad
 

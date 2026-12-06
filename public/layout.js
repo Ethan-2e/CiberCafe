@@ -1,7 +1,7 @@
 import { obtenerUsuarioActual, cerrarSesion } from './api-client.js';
 
 const enlacesPorRol = {
-  cliente: ['index.html'],
+  cliente: ['reservar.html'],
   operador: ['index.html', 'nueva-sesion.html', 'sesiones.html', 'incidencias.html'],
   administrador: ['index.html', 'nueva-sesion.html', 'sesiones.html', 'incidencias.html']
 };
@@ -19,6 +19,12 @@ async function iniciarLayout() {
   document.body.dataset.rol = usuario.rol;
 
   const path = window.location.pathname;
+
+  if (usuario.rol === 'cliente' && !path.includes('reservar')) {
+    window.location.href = 'reservar.html';
+    return;
+  }
+
   const permitidos = enlacesPorRol[usuario.rol] || ['index.html'];
 
   const item = (href, texto, activo) =>
@@ -34,6 +40,7 @@ async function iniciarLayout() {
       </div>
       <nav class="sidebar-section">
         <div class="sidebar-label">Principal</div>
+        ${item('reservar.html', 'Reservar sesión', path.includes('reservar'))}
         ${item('index.html', 'Panel operativo', path.includes('index') || path === '/')}
         ${item('nueva-sesion.html', 'Nueva sesión', path.includes('nueva-sesion'))}
         ${item('sesiones.html', 'Sesiones activas', path.includes('sesiones'))}

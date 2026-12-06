@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cibercafé Nova - Reservar</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="sidebar-container"></div>
+
+    <div class="main">
+        <header class="topbar">
+            <div class="topbar-title">Reservar una sesión</div>
+        </header>
+        <div class="content">
+            <p id="estado-reserva" class="estado-msg" role="status" aria-live="polite"></p>
+
+            <div class="panel">
+                <h3 style="margin-top: 0;">Nueva reserva</h3>
+                <form id="form-reserva">
+                    <div class="form-group">
+                        <label class="form-label" for="input-fecha">Fecha</label>
+                        <input type="date" id="input-fecha" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="input-hora">Hora</label>
+                        <input type="time" id="input-hora" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="select-puesto">Computador disponible</label>
+                        <select id="select-puesto" class="form-control" required>
+                            <option value="">Buscando equipos libres...</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="background-color: #28a745;">Reservar</button>
+                </form>
+            </div>
+
+            <div id="reservas-cliente"></div>
+        </div>
+    </div>
+
+    <script type="module" src="layout.js"></script>
+    <script type="module" src="reservar.js"></script>
+</body>
+</html>
