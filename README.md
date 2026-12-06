@@ -66,13 +66,15 @@ Al entrar con un operador o administrador se ve el panel operativo, con el resum
 
 El usuario cliente solo entra al panel y no ve las opciones de gestión.
 
+También hicimos una página de registro (`public/registro.html`) para que la gente se cree una cuenta sola. Esos usuarios quedan siempre con el rol `cliente`; los operadores y administradores los creamos a mano en la base de datos.
+
 ## Endpoints
 
 Los principales son estos:
 
 - `GET /api/health`: revisa si la API y la base de datos están bien.
 - `POST /api/auth/login`: inicia sesión.
-- `POST /api/auth/register`: registra un usuario.
+- `POST /api/auth/register`: registra un usuario como cliente.
 - `POST /api/auth/logout`: cierra la sesión.
 - `GET /api/auth/me`: devuelve el usuario de la sesión actual.
 - `GET /api/computadores` y `GET /api/computadores/:codigo`: listan y muestran equipos.
