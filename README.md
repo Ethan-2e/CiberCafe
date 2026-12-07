@@ -111,4 +111,4 @@ Las pruebas que fuimos haciendo están en `PRUEBAS.md`, con los comandos y lo qu
 
 ## Commit evaluado
 
-Se completa al final con el hash del último commit funcional.
+`67491880489d31d34a5ce1e016829423a01816c8`

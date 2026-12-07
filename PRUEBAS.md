@@ -222,6 +222,6 @@ Cuando volvió a responder, entramos de nuevo y corrimos otra vez el endpoint de
 
 ## Resultado y pendientes
 
-Todas las pruebas de arriba dieron el resultado esperado. Nos quedó pendiente confirmar la URL final desde una red externa el día de la entrega, porque a veces el proveedor bloquea el tráfico entrante.
+Todas las pruebas de arriba dieron el resultado esperado. La URL respondió correctamente desde una red externa, así que no quedaron pendientes para el día de la entrega.
 
 La versión probada es el último commit de `main`, el mismo que se declara al final del README. Si algo falla más adelante, lo primero que revisaríamos es el estado del servicio con `sudo systemctl status cibercafe-api` y los últimos logs con `sudo journalctl -u cibercafe-api -n 50 --no-pager`.
